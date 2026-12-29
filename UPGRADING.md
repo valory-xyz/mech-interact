@@ -162,6 +162,12 @@ Below, we describe the additional manual steps required to upgrade between diffe
 - New optional `marketplace_api_url` skill param (default
   `https://marketplace.olas.network/api/erc8004`), the root `read_mech`
   builds agent card URLs from.
+- New optional `query_dialect` argument of the `mechs_subgraph` model: the
+  syntax of the source at `url`, for both the mech list and `read_mech`.
+  `graph` (the default) is The Graph's, sent as before; `squid` is that of a
+  Subsquid squid. Any other value fails at startup. Override `url` and
+  `query_dialect` together: a source refuses every query written in the other
+  syntax, and the agent then behaves as when its source is down.
 - Discovery leaves out a mech the subgraph lists without `maxDeliveryRate`
   instead of failing the whole batch.
 - New `SynchronizedData.approved_mech_rates` / `approved_mechs`: the

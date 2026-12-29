@@ -19,6 +19,7 @@
 
 """Test the models.py module of the MechInteract."""
 
+from collections import OrderedDict
 from contextlib import contextmanager
 from typing import Any, Dict, Generator
 from unittest.mock import MagicMock, PropertyMock, call, patch
@@ -36,11 +37,13 @@ from packages.valory.skills.mech_interact_abci.models import (
     MechParams,
     MechResponseSpecs,
     MechToolsSpecs,
+    MechsSubgraph,
     MultisendBatch,
     NONCE_MODE_EXPLICIT,
     NONCE_MODE_SEQUENTIAL,
     NVMConfig,
     Ox,
+    QueryDialect,
     SharedState,
     delivery_rate_bound,
     parse_delivery_rate_caps,
@@ -878,6 +881,39 @@ class TestMechParamsMarketplaceApiUrl:
         params, seen = self._params(marketplace_api_url="https://staging.example/api")
         assert params.marketplace_api_url == "https://staging.example/api"
         assert "marketplace_api_url" not in seen
+
+
+class TestQueryDialect:
+    """`query_dialect` is optional, so services that don't set it keep working."""
+
+    @staticmethod
+    def _subgraph(**extra: Any) -> MechsSubgraph:
+        """The model with only the arguments it needed before the dialects."""
+        return MechsSubgraph(
+            name="mechs_subgraph",
+            skill_context=MagicMock(),
+            url="https://subgraph.example",
+            api_id="mechs",
+            method="POST",
+            headers=OrderedDict(),
+            parameters=OrderedDict(),
+            **extra,
+        )
+
+    def test_query_dialect_defaults_to_graph(self) -> None:
+        """Without the argument, queries stay in The Graph's syntax."""
+        assert self._subgraph().query_dialect is QueryDialect.GRAPH
+
+    def test_query_dialect_reads_squid(self) -> None:
+        """The configured value picks the squid's syntax."""
+        subgraph = self._subgraph(query_dialect="squid")
+        assert subgraph.query_dialect is QueryDialect.SQUID
+
+    @pytest.mark.parametrize("value", ["sqd", "SQUID", "", None])
+    def test_query_dialect_rejects_unknown_value(self, value: Any) -> None:
+        """A typo stops startup, naming the argument and the allowed values."""
+        with pytest.raises(ValueError, match=r"query_dialect.*'graph', 'squid'"):
+            self._subgraph(query_dialect=value)
 
 
 class TestDeliveryRateCaps:
