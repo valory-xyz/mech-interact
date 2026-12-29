@@ -56,3 +56,39 @@ info = Template("""
             }
         }
     """)
+
+# The squid does not add off-chain deliveries to the service's `totalDeliveries`,
+# so the mech's own counter is the one that tells whether it ever delivered.
+squid_info = Template("""
+        {
+            meches(
+                limit: ${first},
+                orderBy: id_ASC,
+                where: {
+                    id_gt: "${mechs_id_gt}",
+                    totalDeliveriesTransactions_gt: 0,
+                    address_in: ["${valid_mechs}"]
+                }
+            ) {
+                id
+                address
+                maxDeliveryRate
+                paymentType
+                karma
+                receivedRequests
+                selfDeliveredFromReceived
+                service {
+                    metadata {
+                        metadata
+                    }
+                    deliveries(
+                        limit: 1,
+                        orderBy: blockTimestamp_DESC,
+                        where: {blockTimestamp_gt: ${block_timestamp_gt}}
+                    ) {
+                        blockTimestamp
+                    }
+                }
+            }
+        }
+    """)

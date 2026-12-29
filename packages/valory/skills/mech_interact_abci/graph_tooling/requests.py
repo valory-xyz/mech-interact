@@ -23,17 +23,22 @@ import json
 import time
 from abc import ABC
 from enum import Enum, auto
-from typing import Any, Generator, List, cast
+from string import Template
+from typing import Any, Dict, Generator, List, cast
 
 from packages.valory.skills.abstract_round_abci.behaviour_utils import BaseBehaviour
 from packages.valory.skills.abstract_round_abci.models import ApiSpecs
 from packages.valory.skills.mech_interact_abci.graph_tooling.queries.mechs_info import (
-    info as mechs_info_query,
+    info as graph_mechs_info_query,
+)
+from packages.valory.skills.mech_interact_abci.graph_tooling.queries.mechs_info import (
+    squid_info as squid_mechs_info_query,
 )
 from packages.valory.skills.mech_interact_abci.models import (
     MechParams,
     MechsSubgraph,
     MechsSubgraphResponseType,
+    QueryDialect,
     delivery_rate_bound,
 )
 from packages.valory.skills.mech_interact_abci.states.base import (
@@ -47,6 +52,10 @@ MechsInfoFetcher = Generator[None, None, MechsSubgraphResponseType]
 QUERY_BATCH_SIZE = 1000
 MAX_LOG_SIZE = 1000
 SECONDS_PER_DAY = 24 * 60 * 60
+MECHS_INFO_QUERIES: Dict[QueryDialect, Template] = {
+    QueryDialect.GRAPH: graph_mechs_info_query,
+    QueryDialect.SQUID: squid_mechs_info_query,
+}
 
 
 def to_content(query: str) -> bytes:
@@ -168,7 +177,7 @@ class QueryingBehaviour(BaseBehaviour, ABC):
         lookback_seconds = self.params.deliveries_lookback_days * SECONDS_PER_DAY
         block_timestamp_gt = int(time.time()) - lookback_seconds
         # sorted: query string must be deterministic across agents in the same round
-        query = mechs_info_query.substitute(
+        query = MECHS_INFO_QUERIES[self.mechs_subgraph.query_dialect].substitute(
             first=QUERY_BATCH_SIZE,
             mechs_id_gt=mechs_id_gt,
             valid_mechs='", "'.join(self.eligible_mechs),
