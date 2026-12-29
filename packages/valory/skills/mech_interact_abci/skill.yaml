@@ -24,11 +24,11 @@ fingerprint:
   fsm_specification.yaml: bafybeia3eupr3dgohd5s5fukovgfhq2wyrdrbfh6owszalfovqjaxksg4q
   graph_tooling/__init__.py: bafybeihodjy6hetkp7curzbpae5xtbeotluwed5ekr3hb26uwfox5op5za
   graph_tooling/queries/__init__.py: bafybeiep7vka3rytzsdag2ibmcpz2qiz2bfev734vbp7snwf4nc2upgz3u
-  graph_tooling/queries/mechs_info.py: bafybeihofh6mydhd5vmlflcg2dnoe4clc355j5g5t6ntp44colwuwqws5m
-  graph_tooling/requests.py: bafybeigxpeeoqm6t736ue5js6bmpftweunvw57ymkdk2h5a7pceocwvzbq
+  graph_tooling/queries/mechs_info.py: bafybeidaz6gropz54mva6srcrppjmftjdlt4t6xqvzioxqa4out4u6fj3y
+  graph_tooling/requests.py: bafybeicaxpxthzuvrdu43kswfiuelsav2bl2jmrxn2falng3psii2wzcy4
   handlers.py: bafybeifksdx5y5cod6mdnekqsjr36voedjlc3wjp2as4or5ltvl4mkyj5e
-  mech_reader.py: bafybeie2kndd3w3bvkwm2mt6iwtzgtljczawqsgvatgzbcaeyu2rampafy
-  models.py: bafybeicvlo7xmmsqgk2xsgu5oa333ukig2wbgz6shrzcsae4xipfngp4sa
+  mech_reader.py: bafybeigemqmvudjbbddfm36cd552cxuacliqkqu7zyftq33f5n3j3wrza4
+  models.py: bafybeibgjgdkwliup4dppvpe5ibm2ol5dss7xkh74vm4thlrty5n3tlb3y
   payloads.py: bafybeict2xbdyk7caajfprlzralqeiyrk7avvbh5gn2hni42edbtqbl7nm
   payment_types.py: bafybeidozptmgdli3lr4kvxbl5nou3ify66njleikm4sbzaiaornk4vdke
   rounds.py: bafybeihi64plsdpu2u6zf7lzplcjm3xguueoqsio2gqfpo2oi6yxbaeuma
@@ -55,12 +55,12 @@ fingerprint:
   tests/test_base_behaviour.py: bafybeih33kcrhjqb3khr6gkhfhgaczzstgiehaajv2coieuqgtx2ijc3cu
   tests/test_behaviours.py: bafybeihsqjmxiossblhy4k643ylsslrhvvdqy7ozkgairlqllpl7oxklfi
   tests/test_dialogues.py: bafybeicztq6kz273kpq6qtp4arh5btyovj7tiwcyy227bomblv52rx2rjq
-  tests/test_graph_tooling.py: bafybeiaxihwxdhsjodefdbu42qibeqyhexdob3sqfs5hyo5ylgg7xzpzg4
+  tests/test_graph_tooling.py: bafybeigmlz5zvop777ymjxiqnlvgw427e6ilsohceruetoszeobwu3vgxm
   tests/test_handlers.py: bafybeihvo4mw3f3oizodlnysaw5nyup7rd3pm4zt2xkaa7nj6rr62vbjhq
-  tests/test_mech_info_behaviour.py: bafybeicfhlthyx57s53m7u2br5xjy4ewecf46n3g6zavb7wwdakvrnecke
-  tests/test_mech_reader.py: bafybeia5brfoaqqam3ngtsaqtudxtdqe4svjgl6dpmqoidb5b5lva24bbm
+  tests/test_mech_info_behaviour.py: bafybeifgmeciv2r6lqf6gi7uaptr2e4r3gritayrvkc3flqqu5jdwg5pnq
+  tests/test_mech_reader.py: bafybeiduynzmzowbv7xvjbxgsilvlmdffdmgekxo55iyeaoz64jrvkciue
   tests/test_mech_reader_skill.py: bafybeigqvntpl3th62gsgc5qbt4l7ah2d6psn5u7hlauezjv6ss432julu
-  tests/test_models.py: bafybeifl4m5vukj27qhiypi4h7jeke243ffy5iblhjxubzb7uxry5zdviy
+  tests/test_models.py: bafybeidv2awefxso7orwfthgvvdj4v2htzmmc2afyj2rbgupvbzndpglwq
   tests/test_payloads.py: bafybeibjkrdwkxqw73d7eaxwtqepigi4gutkvqaxqhj3os5nsmjffqkc4y
   tests/test_request_behaviour.py: bafybeiegwbs72zyvjq2e25vhnuyg5jbfbqvp7ft235tzj5pbalku2k4ygm
   tests/test_response_behaviour.py: bafybeidzvswo6blksnvtmggq33b34aafi4k7rd5dq7hmng6xnjh3wud4ta
@@ -268,6 +268,7 @@ models:
       error_type: dict
       retries: 5
       url: https://api.subgraph.autonolas.tech/api/proxy/marketplace-gnosis
+      query_dialect: graph
     class_name: MechsSubgraph
   mech_response:
     args:

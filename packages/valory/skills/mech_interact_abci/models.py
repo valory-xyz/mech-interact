@@ -20,6 +20,7 @@
 """This module contains the models for the abci skill of MechInteractAbciApp."""
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any, ClassVar, Dict, FrozenSet, List, Mapping, Optional, Tuple, cast
 
 from aea.exceptions import enforce
@@ -252,8 +253,40 @@ def priced_mechs_with_metadata(
     return kept, unpriced
 
 
+class QueryDialect(Enum):
+    """The GraphQL syntax the marketplace source accepts."""
+
+    GRAPH = "graph"
+    SQUID = "squid"
+
+
+def parse_query_dialect(raw: Any) -> QueryDialect:
+    """Parse the `query_dialect` argument.
+
+    :param raw: the configured value.
+    :return: the dialect.
+    :raises ValueError: on a value that names no dialect.
+    """
+    try:
+        return QueryDialect(raw)
+    except ValueError:
+        allowed = [dialect.value for dialect in QueryDialect]
+        raise ValueError(
+            f"Unknown `query_dialect` {raw!r} for the mechs' subgraph; "
+            f"expected one of {allowed}."
+        )
+
+
 class MechsSubgraph(ApiSpecs):
     """Specifies `ApiSpecs` with common functionality for the Mechs' subgraph."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Initialize the mechs' subgraph specifications."""
+        # `ApiSpecs.__init__` freezes the model, so this must be set before it
+        self.query_dialect: QueryDialect = parse_query_dialect(
+            kwargs.pop("query_dialect", QueryDialect.GRAPH.value)
+        )
+        super().__init__(*args, **kwargs)
 
     def filter_info(
         self, unfiltered: List[Dict[str, Any]]

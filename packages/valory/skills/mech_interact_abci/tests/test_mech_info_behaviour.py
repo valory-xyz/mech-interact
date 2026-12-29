@@ -36,6 +36,7 @@ from packages.valory.skills.mech_interact_abci.behaviours.mech_info import (
 from packages.valory.skills.mech_interact_abci.graph_tooling.requests import FetchStatus
 from packages.valory.skills.mech_interact_abci.models import (
     EXPECTED_COST_FACTOR,
+    QueryDialect,
     offchain_offer,
 )
 from packages.valory.skills.mech_interact_abci.payment_types import PaymentType
@@ -964,6 +965,7 @@ class TestEligibleMechs:
         behaviour = _make_mech_info_behaviour()
         patcher = _with_discovery_inputs(behaviour, {VALID_A}, [APPROVED_C])
         behaviour._context.params.deliveries_lookback_days = 30
+        behaviour._context.mechs_subgraph.query_dialect = QueryDialect.GRAPH
         behaviour._context.mechs_subgraph.get_spec.return_value = {}
         behaviour._context.mechs_subgraph.process_response.return_value = []
         sent: List[Any] = []

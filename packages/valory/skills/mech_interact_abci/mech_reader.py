@@ -44,6 +44,7 @@ from packages.valory.skills.abstract_round_abci.dialogues import (
     HttpDialogues,
 )
 from packages.valory.skills.abstract_round_abci.models import Requests
+from packages.valory.skills.mech_interact_abci.models import QueryDialect
 from packages.valory.skills.mech_interact_abci.states.base import ADDRESS_RE
 from packages.valory.skills.mech_interact_abci.utils import loads_bounded
 
@@ -60,6 +61,16 @@ MECH_RECORD_QUERY = Template(
     "deliveredByOthersFromReceived service { id } } "
     'createMeches(where: {mech: "$address"}) { blockTimestamp } }'
 )
+SQUID_MECH_RECORD_QUERY = Template(
+    '{ meches(where: {address_eq: "$address"}) { address maxDeliveryRate '
+    "paymentType receivedRequests selfDeliveredFromReceived "
+    "deliveredByOthersFromReceived service { id } } "
+    'createMeches(where: {mech_eq: "$address"}) { blockTimestamp } }'
+)
+MECH_RECORD_QUERIES: Dict[QueryDialect, Template] = {
+    QueryDialect.GRAPH: MECH_RECORD_QUERY,
+    QueryDialect.SQUID: SQUID_MECH_RECORD_QUERY,
+}
 
 
 # The marketplace names some networks differently from the chain names; by chain id.
@@ -364,7 +375,9 @@ def read_mech(
         context,
         context.mechs_subgraph.url,
         on_record,
-        MECH_RECORD_QUERY.substitute(address=address),
+        MECH_RECORD_QUERIES[context.mechs_subgraph.query_dialect].substitute(
+            address=address
+        ),
     )
 
 
