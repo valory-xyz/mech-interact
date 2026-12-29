@@ -46,6 +46,7 @@ from packages.valory.skills.mech_interact_abci.mech_reader import (
 )
 from packages.valory.skills.mech_interact_abci.models import (
     DEFAULT_MARKETPLACE_API_URL,
+    QueryDialect,
     priced_mechs_with_metadata,
 )
 
@@ -93,11 +94,11 @@ def _card(**overrides: Any) -> Dict[str, Any]:
 class _Context:
     """A skill context that records outgoing messages and lets a test answer them."""
 
-    def __init__(self) -> None:
+    def __init__(self, dialect: QueryDialect = QueryDialect.GRAPH) -> None:
         self.params = SimpleNamespace(
             mech_chain_id="gnosis", marketplace_api_url=MARKETPLACE_API
         )
-        self.mechs_subgraph = SimpleNamespace(url=SUBGRAPH)
+        self.mechs_subgraph = SimpleNamespace(url=SUBGRAPH, query_dialect=dialect)
         self.default_ledger_id = "ethereum"
         self.requests = SimpleNamespace(request_id_to_callback={})
         self.logger = MagicMock()
@@ -240,20 +241,69 @@ def test_a_card_that_is_missing_or_unusable_says_which(
     assert facts.max_delivery_rate == RATE
 
 
+def test_graph_record_query_is_unchanged() -> None:
+    """The Graph's form is sent byte for byte as before the dialects."""
+    context = _Context()
+    _read(context)
+    assert context.query(0) == (
+        f'{{ meches(where: {{address: "{MECH}"}}) {{ address maxDeliveryRate '
+        "paymentType receivedRequests selfDeliveredFromReceived "
+        "deliveredByOthersFromReceived service { id } } "
+        f'createMeches(where: {{mech: "{MECH}"}}) {{ blockTimestamp }} }}'
+    )
+
+
+def test_squid_record_query_and_answer() -> None:
+    """The squid's form is sent, and its answer is read into the same facts."""
+    context = _Context(QueryDialect.SQUID)
+    results = _read(context)
+    assert context.query(0) == (
+        f'{{ meches(where: {{address_eq: "{MECH}"}}) {{ address maxDeliveryRate '
+        "paymentType receivedRequests selfDeliveredFromReceived "
+        "deliveredByOthersFromReceived service { id } } "
+        f'createMeches(where: {{mech_eq: "{MECH}"}}) {{ blockTimestamp }} }}'
+    )
+    context.answer(_record())
+    context.answer(_card())
+    facts = results[0]
+    assert facts.record is RecordStatus.FOUND
+    assert (facts.max_delivery_rate, facts.service_id) == (RATE, 3786)
+    assert (facts.received_requests, facts.self_delivered) == (644, 635)
+    assert facts.created_at == datetime(2026, 8, 12, tzinfo=timezone.utc)
+
+
+def test_squid_record_query_lowercases_the_address() -> None:
+    """The squid compares addresses as plain text, so both filters get lower case."""
+    context = _Context(QueryDialect.SQUID)
+    _read(context, MECH.upper().replace("0X", "0x"))
+    assert f'address_eq: "{MECH}"' in context.query(0)
+    assert f'mech_eq: "{MECH}"' in context.query(0)
+
+
+def test_squid_record_of_unknown_mech_is_not_indexed() -> None:
+    """A mech the squid does not list is told apart from an unreadable source."""
+    context = _Context(QueryDialect.SQUID)
+    results = _read(context)
+    context.answer({"data": {"meches": [], "createMeches": []}})
+    assert results == [MechFacts(MECH, 100, RecordStatus.NOT_INDEXED)]
+
+
+@pytest.mark.parametrize("dialect", list(QueryDialect))
 @pytest.mark.parametrize(
     "body, status, record",
     [
         ({"data": {"meches": [], "createMeches": []}}, 200, RecordStatus.NOT_INDEXED),
         ({"errors": [{"message": "boom"}]}, 200, RecordStatus.UNAVAILABLE),
+        ({"errors": [{"message": "boom"}]}, 400, RecordStatus.UNAVAILABLE),
         ({"data": None}, 200, RecordStatus.UNAVAILABLE),
         ({}, 503, RecordStatus.UNAVAILABLE),
     ],
 )
 def test_without_a_record_no_card_is_read(
-    body: Any, status: int, record: RecordStatus
+    body: Any, status: int, record: RecordStatus, dialect: QueryDialect
 ) -> None:
     """Not indexed and unreadable are told apart, and the card is never requested."""
-    context = _Context()
+    context = _Context(dialect)
     results = _read(context)
     context.answer(body, status=status)
     assert results == [MechFacts(MECH, 100, record)]
