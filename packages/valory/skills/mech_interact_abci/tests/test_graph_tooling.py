@@ -119,11 +119,15 @@ def _page(*mechs: Dict[str, Any]) -> MagicMock:
     return _response({"data": {"meches": list(mechs)}})
 
 
+def _skill_args() -> Dict[str, Any]:
+    """The arguments `skill.yaml` declares for the subgraph model."""
+    with SKILL_CONFIG.open(encoding="utf-8") as stream:
+        return yaml_load(stream)["models"]["mechs_subgraph"]["args"]
+
+
 def _subgraph(dialect: str) -> MechsSubgraph:
     """The skill's own subgraph model, set to a dialect."""
-    with SKILL_CONFIG.open(encoding="utf-8") as stream:
-        config = yaml_load(stream)
-    args = {**config["models"]["mechs_subgraph"]["args"], "query_dialect": dialect}
+    args = {**_skill_args(), "query_dialect": dialect}
     return MechsSubgraph(name="mechs_subgraph", skill_context=MagicMock(), **args)
 
 
@@ -200,11 +204,16 @@ class TestToContent:
         assert parsed == {"query": "{ mechs { id } }"}
 
 
+def test_the_skill_declares_the_graph_dialect() -> None:
+    """Services can only override a declared argument, and the default url is a Graph source."""
+    assert _skill_args()["query_dialect"] == "graph"
+
+
 class TestMechsQuery:
     """The mech-list query in each dialect."""
 
     def test_graph_mechs_query_is_unchanged(self) -> None:
-        """The Graph's form is sent byte for byte as before the dialects."""
+        """The Graph's form is sent exactly as pinned here."""
         assert _query("graph") == GRAPH_QUERY
 
     def test_squid_mechs_query(self) -> None:
@@ -225,11 +234,10 @@ class TestMechsQuery:
         assert _selection(_query("graph")) == _selection(_query("squid"))
 
     def test_squid_mechs_query_lists_off_chain_only_mechs(self) -> None:
-        """The squid's service counter misses off-chain deliveries, so it is not used."""
-        assert "totalDeliveries_gt" not in _query("squid")
-        off_chain_only = _mech("333", MECH_A)
-        _, _, mechs = _fetch("squid", _page(off_chain_only), _page())
-        assert [mech.service.last_delivered for mech in mechs] == [1798435934]
+        """Only the mech's own counter filters, never the service's."""
+        query = _query("squid")
+        assert "totalDeliveriesTransactions_gt: 0" in query
+        assert "totalDeliveries_gt" not in query
 
     @pytest.mark.parametrize(
         "dialect, has_delivered",

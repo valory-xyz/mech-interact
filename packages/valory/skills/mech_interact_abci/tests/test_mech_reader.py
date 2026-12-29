@@ -242,7 +242,7 @@ def test_a_card_that_is_missing_or_unusable_says_which(
 
 
 def test_graph_record_query_is_unchanged() -> None:
-    """The Graph's form is sent byte for byte as before the dialects."""
+    """The Graph's form is sent exactly as pinned here."""
     context = _Context()
     _read(context)
     assert context.query(0) == (

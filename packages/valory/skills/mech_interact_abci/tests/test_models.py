@@ -888,7 +888,7 @@ class TestQueryDialect:
 
     @staticmethod
     def _subgraph(**extra: Any) -> MechsSubgraph:
-        """The model with only the arguments it needed before the dialects."""
+        """The model with only its required arguments, plus any given."""
         return MechsSubgraph(
             name="mechs_subgraph",
             skill_context=MagicMock(),

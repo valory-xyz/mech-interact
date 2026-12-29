@@ -57,8 +57,7 @@ info = Template("""
         }
     """)
 
-# The squid does not add off-chain deliveries to the service's `totalDeliveries`,
-# so the mech's own counter is the one that tells whether it ever delivered.
+# The squid leaves off-chain deliveries out of the service's `totalDeliveries`.
 squid_info = Template("""
         {
             meches(
